@@ -33,7 +33,11 @@ export function ApprovalQueue({
   function handleClick(id: string) {
     if (id === activeId) return;
     if (activeId === null) {
-      pendingIdRef.current = null;
+      // Mid-collapse: retarget; handleCollapseComplete opens it when the collapse lands.
+      if (pendingIdRef.current !== null) {
+        pendingIdRef.current = id;
+        return;
+      }
       setActiveId(id);
     } else {
       pendingIdRef.current = id;
@@ -50,12 +54,14 @@ export function ApprovalQueue({
 
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        const idx = items.findIndex((item) => item.id === activeId);
+        // Mid-collapse, count from where the queue is heading, not from nothing.
+        const currentId = activeId ?? pendingIdRef.current;
+        const idx = items.findIndex((item) => item.id === currentId);
         const nextIdx = e.key === "ArrowDown"
           ? Math.min(idx + 1, items.length - 1)
           : Math.max(idx - 1, 0);
         const target = items[nextIdx];
-        if (target && target.id !== activeId) handleClick(target.id);
+        if (target && target.id !== currentId) handleClick(target.id);
         return;
       }
 

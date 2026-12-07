@@ -28,10 +28,3 @@ export const panelClose = defineSound({
   envelope: { attack: 0.004, decay: 0.1 },
   gain: 0.03,
 })
-
-/** Avatar slingshot released: an elastic flick up as the page changes mode. */
-export const slingshot = defineSound({
-  source: { type: 'sine', frequency: { start: 220, end: 880 } },
-  envelope: { attack: 0.002, decay: 0.14 },
-  gain: 0.04,
-})

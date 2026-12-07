@@ -5,6 +5,7 @@ import Text3DFlip from '@/components/ui/text-3d-flip';
 import githubIcon from '../assets/icons/github.svg';
 import linkedinIcon from '../assets/icons/linkedin.svg';
 import xIcon from '../assets/icons/x.svg';
+import { EASE_UI } from '../revolut-card/motionTokens';
 
 const EMAIL = 'peschardjulius03@gmail.com';
 
@@ -50,8 +51,12 @@ export default function SocialsBar() {
               className="bg-accent rounded-tl-lg rounded-tr-lg px-4 py-2 flex items-center gap-2 w-fit"
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
+              whileTap={{ scale: 0.96 }}
               exit={{ y: '100%', transition: { type: 'spring', stiffness: 200, damping: 28 } }}
-              transition={{ type: 'spring', stiffness: 160, damping: 26, delay: 0.14 }}
+              transition={{
+                y: { type: 'spring', stiffness: 160, damping: 26, delay: 0.14 },
+                scale: { duration: 0.1, ease: EASE_UI },
+              }}
             >
               <Text3DFlip
                 as="span"
@@ -82,7 +87,7 @@ export default function SocialsBar() {
               type="button"
               onClick={copyEmail}
               title="Copy email"
-              className="hidden sm:inline-grid cursor-pointer text-primary text-sm font-medium opacity-60 hover:opacity-100 transition-opacity duration-150 whitespace-nowrap selectable"
+              className="hidden sm:inline-grid cursor-pointer text-primary text-sm font-medium opacity-60 hover:opacity-100 transition-[opacity,scale] duration-150 active:scale-96 whitespace-nowrap selectable"
             >
               <span
                 className="[grid-area:1/1] transition-[opacity,filter] duration-200 ease-ui"
@@ -108,7 +113,7 @@ export default function SocialsBar() {
                 href="https://github.com/julius-psc"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="opacity-60 hover:opacity-100 transition-opacity duration-150"
+                className="opacity-60 hover:opacity-100 transition-[opacity,scale] duration-150 active:scale-96"
               >
                 <img src={githubIcon} alt="GitHub" className="w-4 h-4 invert" />
               </a>
@@ -116,7 +121,7 @@ export default function SocialsBar() {
                 href="https://www.linkedin.com/in/julius-peschard-007822309/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="opacity-60 hover:opacity-100 transition-opacity duration-150"
+                className="opacity-60 hover:opacity-100 transition-[opacity,scale] duration-150 active:scale-96"
               >
                 <img src={linkedinIcon} alt="LinkedIn" className="w-4 h-4 invert" />
               </a>
@@ -124,7 +129,7 @@ export default function SocialsBar() {
                 href="https://x.com/juliuspsc"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="opacity-60 hover:opacity-100 transition-opacity duration-150"
+                className="opacity-60 hover:opacity-100 transition-[opacity,scale] duration-150 active:scale-96"
               >
                 <img src={xIcon} alt="X" className="w-4 h-4 invert" />
               </a>

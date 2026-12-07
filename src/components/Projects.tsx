@@ -1,5 +1,4 @@
 import { IconArrowLoopRight2, IconArrowUpRight } from '@tabler/icons-react'
-import { EncryptedText } from '@/components/ui/encrypted-text'
 import SectionTitle from '@/components/SectionTitle'
 
 type Project = {
@@ -35,7 +34,7 @@ const projects: Project[] = [
     role: 'Founder',
     period: '2024–Current',
     accent: '#0075C4',
-    href: 'https://flowivate.com',
+    href: null,
     description: 'Designed and engineered v1 as a web productivity dashboard. Diagnosed the category as too broad, the platform as wrong. Rebuilding as a native macOS focus agent with local AI, designed and engineered from scratch for the OS layer.',
   },
   {
@@ -55,27 +54,13 @@ function ProjectEntry({ project }: { project: Project }) {
       <div className="flex items-baseline justify-between">
         {project.href ? (
           <a href={project.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 cursor-pointer">
-            <EncryptedText
-              text={project.name}
-              className="text-sm font-medium tracking-[-0.01em]"
-              encryptedClassName="text-primary"
-              revealedClassName="text-primary"
-              revealDelayMs={40}
-              flipDelayMs={40}
-            />
+            <span className="text-sm font-medium tracking-[-0.01em] text-primary">{project.name}</span>
             {project.accent && (
               <IconArrowUpRight size={14} style={{ color: project.accent }} className="shrink-0 translate-y-[1px]" />
             )}
           </a>
         ) : (
-          <EncryptedText
-            text={project.name}
-            className="text-sm font-medium tracking-[-0.01em]"
-            encryptedClassName="text-primary opacity-30"
-            revealedClassName="text-primary"
-            revealDelayMs={40}
-            flipDelayMs={40}
-          />
+          <span className="text-sm font-medium tracking-[-0.01em] text-primary">{project.name}</span>
         )}
         {project.period && (
           <span className="text-xs font-medium text-primary opacity-40 tracking-[-0.01em]">{project.period}</span>

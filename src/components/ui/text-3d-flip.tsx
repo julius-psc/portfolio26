@@ -8,6 +8,7 @@ import React, {
 } from "react"
 import {
   useAnimate,
+  useReducedMotion,
   type AnimationOptions,
   type ValueAnimationTransition,
 } from "motion/react"
@@ -84,6 +85,7 @@ const Text3DFlip = ({
   const isAnimatingRef = useRef(false)
   const isMountedRef = useRef(false)
   const [scope, animate] = useAnimate()
+  const reduceMotion = useReducedMotion()
 
   const rotationTransform = ROTATION_MAP[rotateDirection]
 
@@ -139,7 +141,8 @@ const Text3DFlip = ({
   )
 
   const handleHoverStart = useCallback(async () => {
-    if (isAnimatingRef.current) return
+    // Pure rotation, no fade to fall back on: under reduced motion it doesn't run.
+    if (reduceMotion || isAnimatingRef.current) return
     isAnimatingRef.current = true
 
     try {
@@ -173,7 +176,7 @@ const Text3DFlip = ({
         isAnimatingRef.current = false
       }
     }
-  }, [characters, transition, getStaggerDelay, rotationTransform, animate])
+  }, [characters, transition, getStaggerDelay, rotationTransform, animate, reduceMotion])
 
   const Tag = ElementTag as React.ComponentType<React.PropsWithChildren<Record<string, unknown>>>
 

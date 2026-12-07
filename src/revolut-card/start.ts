@@ -315,7 +315,9 @@ export function startRevolutCard(
     let lastTouchY = 0
 
     const onPointerMove = (e: PointerEvent) => {
-      if (mobile) return
+      // The mobile layout tilts by orientation or touch-drag, but a mouse always
+      // tilts by pointer, so a narrow desktop window still responds.
+      if (mobile && e.pointerType !== 'mouse') return
       if (orientationActive) return
       setPointerTarget(motion, e.clientX, e.clientY, canvas.getBoundingClientRect())
     }
