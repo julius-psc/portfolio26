@@ -1,4 +1,3 @@
-import { EncryptedText } from '@/components/ui/encrypted-text'
 import SectionTitle from '@/components/SectionTitle'
 
 export default function Education() {
@@ -10,14 +9,7 @@ export default function Education() {
 
         <div className="flex flex-col gap-1">
           <div className="flex items-baseline justify-between">
-            <EncryptedText
-              text="University of Caen"
-              className="text-sm font-medium tracking-[-0.01em]"
-              encryptedClassName="text-primary"
-              revealedClassName="text-primary"
-              revealDelayMs={40}
-              flipDelayMs={40}
-            />
+            <span className="text-sm font-medium tracking-[-0.01em] text-primary">University of Caen</span>
             <span className="text-xs font-medium text-primary opacity-40 tracking-[-0.01em]">2025–2026</span>
           </div>
           <span className="text-xs font-medium text-primary opacity-40 tracking-[-0.01em]">First-year coursework, BSc Computer Science</span>

@@ -1,4 +1,3 @@
-import { EncryptedText } from '@/components/ui/encrypted-text'
 import DotGlyph from '@/components/DotGlyph'
 import SectionTitle from '@/components/SectionTitle'
 
@@ -55,14 +54,7 @@ export default function Artifacts() {
               className="w-fit flex items-center gap-2.5"
             >
               <DotGlyph dots={artifact.dots ?? dotsFromTitle(artifact.title)} />
-              <EncryptedText
-                text={artifact.title}
-                className="text-sm font-medium tracking-[-0.01em]"
-                encryptedClassName="text-primary"
-                revealedClassName="text-primary"
-                revealDelayMs={40}
-                flipDelayMs={40}
-              />
+              <span className="text-sm font-medium tracking-[-0.01em] text-primary">{artifact.title}</span>
             </a>
           ))}
         </div>

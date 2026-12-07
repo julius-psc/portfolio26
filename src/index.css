@@ -66,6 +66,9 @@
   --color-surface: oklch(0.971 0.002 270);  /* #F5F5F7 */
   --color-base:    oklch(0.220 0.004 285);  /* #121214 */
   --color-accent:  oklch(0.729 0.184 352);  /* #F96AAF */
+  /* Avatar ring: in office hours (Paris time) or not. */
+  --color-available: oklch(0.72 0.17 150);
+  --color-away:      oklch(0.66 0.15 250);
   /* Strong ease-out for UI — Tailwind's own --ease-out is too weak to feel. */
   --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -248,5 +251,35 @@ img {
   30%, 60% {
     background-position: calc(100% + var(--shiny-width)) 0;
     }
+  }
+}
+
+/* Load reveal on the home page: the dotted ring around the avatar draws
+   itself, the avatar settles into it, and text and sections rise a few px out
+   of a light blur, staggered by --delay. Keyframes give only the start, so
+   each piece lands on its own resting style. Only attached under
+   [data-reveal] (the first home mount in a page load), held paused on the first
+   frame, and run once the page sets [data-reveal="playing"]. */
+@keyframes intro-rise {
+  from { opacity: 0; filter: blur(4px); transform: translateY(6px); }
+}
+@keyframes intro-settle {
+  from { opacity: 0; filter: blur(4px); transform: scale(0.9); }
+}
+@keyframes intro-draw {
+  from { stroke-dashoffset: 1; }
+}
+/* One dash the length of the whole circle (pathLength = 1): fully drawn at
+   rest, hidden at dashoffset 1. */
+.intro-ring { stroke-dasharray: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] .intro-rise   { animation: intro-rise 600ms var(--ease-ui) var(--delay, 0ms) backwards paused; }
+  [data-reveal] .intro-settle { animation: intro-settle 600ms var(--ease-ui) var(--delay, 0ms) backwards paused; }
+  /* Ease-in-out, so the stroke reads as being traced rather than snapping on. */
+  [data-reveal] .intro-ring {
+    animation: intro-draw 1200ms cubic-bezier(0.65, 0, 0.35, 1) var(--delay, 0ms) backwards paused;
+  }
+  [data-reveal="playing"] :is(.intro-rise, .intro-settle, .intro-ring) {
+    animation-play-state: running;
   }
 }

@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence, animate, useMotionValue, useReducedMotion } from 'motion/react'
-import type { PanInfo } from 'motion/react'
+import { useEffect, useId, useState } from 'react'
+import type { CSSProperties } from 'react'
 import './App.css'
 import profilePic from './assets/images/profile-pic.png'
 import Intro from './components/Intro'
@@ -10,27 +9,38 @@ import Projects from './components/Projects'
 import Artifacts from './components/Artifacts'
 import SocialsBar from './components/SocialsBar'
 import SandboxTeaser from './components/SandboxTeaser'
-import MoodboardCanvas from './components/MoodboardCanvas'
 import Sandbox, { SandboxStudy } from './pages/Sandbox'
 import { studies } from './sandbox/studies'
 import RevolutCard from './pages/RevolutCard'
 import RevolutEnv from './pages/RevolutEnv'
-import { EASE_UI } from './revolut-card/motionTokens'
-import { slingshot } from './lib/sounds'
 
-const PULL_THRESHOLD = 72
-// Spring the avatar snaps back on when a drag is released. The idle hint
-// returns on it too, so the hint looks exactly like letting go.
-const SNAP_BACK = { stiffness: 480, damping: 22 }
+// Load reveal (see .intro-rise in index.css): the dotted ring draws itself,
+// the avatar settles into it, the header rises a word at a time, then the
+// intro, then each section in turn.
+const REVEAL_RING = 100
+const REVEAL_AVATAR = 450
+const REVEAL_NAME = 600
+const REVEAL_WORD_STEP = 40
+const REVEAL_INTRO = 800
+const REVEAL_SECTIONS = 950
+const REVEAL_SECTION_STEP = 120
+const SECTIONS = [Experience, Projects, Artifacts, SandboxTeaser, Education]
+const revealDelay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties
 
-// Idle hint: every so often the avatar slides out of its dotted ring, holds,
-// and snaps back — until the visitor has dragged it themselves.
-const HINT_FIRST_DELAY = 2500
-const HINT_INTERVAL = 8000
-const HINT_PULL = 16
-const HINT_PULL_MS = 450
-const HINT_HOLD_MS = 200
-const HINT_ANGLE_STEP = Math.PI * (3 - Math.sqrt(5)) // golden angle, ≈137.5°
+/** Set once the reveal has started: it greets a page load, not every return home. */
+let hasRevealed = false
+
+/** Splits text into words that each rise in turn, starting at `from` ms. */
+function RevealWords({ text, from }: { text: string; from: number }) {
+  return text.split(' ').map((word, i) => (
+    <span key={i}>
+      {i > 0 && ' '}
+      <span className="intro-rise inline-block" style={revealDelay(from + i * REVEAL_WORD_STEP)}>
+        {word}
+      </span>
+    </span>
+  ))
+}
 
 // Dotted ring 4px outside the 56px avatar, dotted like the article's back link.
 const RING_RADIUS = 32
@@ -39,6 +49,33 @@ const RING_BOX = RING_RADIUS * 2 + 2
 // otherwise two dots bunch up where the path closes.
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 const RING_DOT_GAP = RING_CIRCUMFERENCE / Math.round(RING_CIRCUMFERENCE / 4)
+
+// Office hours, Paris time: weekdays from 6:00 until 19:00.
+const OFFICE_OPENS = 6
+const OFFICE_CLOSES = 19
+const parisClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Paris',
+  weekday: 'short',
+  hour: 'numeric',
+  hourCycle: 'h23',
+})
+
+function isInOffice(date: Date) {
+  const parts = parisClock.formatToParts(date)
+  const weekday = parts.find((p) => p.type === 'weekday')?.value
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value)
+  return weekday !== 'Sat' && weekday !== 'Sun' && hour >= OFFICE_OPENS && hour < OFFICE_CLOSES
+}
+
+/** Rechecked every minute, so an open tab turns over on the hour. */
+function useInOffice() {
+  const [inOffice, setInOffice] = useState(() => isInOffice(new Date()))
+  useEffect(() => {
+    const timer = window.setInterval(() => setInOffice(isInOffice(new Date())), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return inOffice
+}
 
 function usePath() {
   const [path, setPath] = useState(window.location.pathname)
@@ -50,80 +87,13 @@ function usePath() {
   return path
 }
 
-function ProfileCard({ onSlingshot, isPersonal }: { onSlingshot: () => void; isPersonal: boolean }) {
-  const [isDragging, setIsDragging] = useState(false)
-  const x = useMotionValue(0)
-  const y = useMotionValue(0)
-  const reduceMotion = useReducedMotion()
-  // Refs, not state: the hint loop reads them and nothing re-renders on them.
-  const hasDragged = useRef(false)
-  const isHovered = useRef(false)
-
-  useEffect(() => {
-    if (reduceMotion) return
-    let timer = 0
-    let cancelled = false
-    // Stay still while the pointer is on it (a hand is already there) or the
-    // tab is hidden; stop for good once they've found the drag.
-    const idle = () => !cancelled && !hasDragged.current && !isHovered.current && !document.hidden
-
-    const next = () => {
-      if (!cancelled && !hasDragged.current) timer = window.setTimeout(tug, HINT_INTERVAL)
-    }
-
-    // Timed rather than awaited: a tap can interrupt the pull, and the return
-    // must still run or the avatar would sit off-centre.
-    const release = () => {
-      // A real drag may have grabbed the values mid-pull; leave them to it.
-      if (!hasDragged.current) {
-        const snap = { type: 'spring', ...SNAP_BACK } as const
-        animate(x, 0, snap)
-        animate(y, 0, snap)
-      }
-      next()
-    }
-
-    // Golden-angle steps from a random start: every tug heads somewhere clearly
-    // different from the last, and the sequence never settles into a pattern.
-    let angle = Math.random() * Math.PI * 2
-
-    const tug = () => {
-      if (!idle()) return next()
-      angle += HINT_ANGLE_STEP
-      const dx = Math.cos(angle)
-      // Tugs towards the name travel half as far, so the avatar never lands on it.
-      const distance = HINT_PULL * (dx > 0 ? 1 - dx / 2 : 1)
-      const pull = { duration: HINT_PULL_MS / 1000, ease: EASE_UI }
-      animate(x, dx * distance, pull)
-      animate(y, Math.sin(angle) * distance, pull)
-      timer = window.setTimeout(release, HINT_PULL_MS + HINT_HOLD_MS)
-    }
-
-    timer = window.setTimeout(tug, HINT_FIRST_DELAY)
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [reduceMotion, x, y])
-
-  function handleDragStart() {
-    hasDragged.current = true
-    setIsDragging(true)
-  }
-
-  function handleDragEnd(_: PointerEvent, info: PanInfo) {
-    setIsDragging(false)
-    if (Math.hypot(info.offset.x, info.offset.y) > PULL_THRESHOLD) {
-      slingshot()
-      onSlingshot()
-    }
-  }
-
+function ProfileCard() {
+  const ringMask = useId()
+  const inOffice = useInOffice()
   return (
     <div className="flex items-center gap-4">
-      {/* The ring stays put while the avatar is pulled, so it reads as the
-          socket the slingshot springs back into. */}
       <div className="relative shrink-0">
+        <span className="sr-only">{inOffice ? 'Available now' : 'Out of office'}</span>
         <svg
           aria-hidden
           className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
@@ -131,7 +101,23 @@ function ProfileCard({ onSlingshot, isPersonal }: { onSlingshot: () => void; isP
           height={RING_BOX}
           viewBox={`0 0 ${RING_BOX} ${RING_BOX}`}
         >
+          {/* A solid stroke drawn clockwise from 12 o'clock uncovers the dots. */}
+          <mask id={ringMask}>
+            <circle
+              cx={RING_BOX / 2}
+              cy={RING_BOX / 2}
+              r={RING_RADIUS}
+              fill="none"
+              stroke="white"
+              strokeWidth="4"
+              pathLength={1}
+              transform={`rotate(-90 ${RING_BOX / 2} ${RING_BOX / 2})`}
+              className="intro-ring"
+              style={revealDelay(REVEAL_RING)}
+            />
+          </mask>
           <circle
+            mask={`url(#${ringMask})`}
             cx={RING_BOX / 2}
             cy={RING_BOX / 2}
             r={RING_RADIUS}
@@ -139,110 +125,75 @@ function ProfileCard({ onSlingshot, isPersonal }: { onSlingshot: () => void; isP
             strokeWidth="1.25"
             strokeLinecap="round"
             strokeDasharray={`0 ${RING_DOT_GAP}`}
-            style={{ stroke: 'color-mix(in oklch, var(--color-primary) 28%, transparent)' }}
+            className={inOffice ? 'stroke-available' : 'stroke-away'}
           />
         </svg>
-        <motion.img
+        <img
           src={profilePic}
           alt="Julius Peschard"
           draggable={false}
-          className={`block w-14 h-14 rounded-full object-cover ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-          style={{ x, y }}
-          onHoverStart={() => (isHovered.current = true)}
-          onHoverEnd={() => (isHovered.current = false)}
-          drag
-          dragConstraints={{ top: 0, left: 0, right: 0, bottom: 0 }}
-          dragElastic={0.1}
-          dragMomentum={false}
-          dragTransition={{ bounceStiffness: SNAP_BACK.stiffness, bounceDamping: SNAP_BACK.damping }}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-          whileTap={{ scale: 0.93 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+          className="intro-settle block w-14 h-14 rounded-full object-cover"
+          style={revealDelay(REVEAL_AVATAR)}
         />
       </div>
       <div className="flex flex-col gap-0.5">
         <span className="text-base font-semibold text-primary tracking-[-0.01em] whitespace-nowrap">
-          Julius Peschard
+          <RevealWords text="Julius Peschard" from={REVEAL_NAME} />
         </span>
-        <motion.span
-          key={isPersonal ? 'personal' : 'pro'}
-          initial={{ opacity: 0, y: 3 }}
-          animate={{ opacity: 0.4, y: 0 }}
-          transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-          className="text-sm font-medium text-primary tracking-[-0.01em] whitespace-nowrap"
-        >
-          {isPersonal ? 'Just a person' : 'Design Engineer'}
-        </motion.span>
+        <span className="text-sm font-medium text-primary opacity-40 tracking-[-0.01em] whitespace-nowrap">
+          <RevealWords text="Design Engineer" from={REVEAL_NAME + 2 * REVEAL_WORD_STEP} />
+        </span>
       </div>
     </div>
   )
 }
 
 function MainPortfolio() {
-  const [isPersonal, setIsPersonal] = useState(false)
-  const px = useMemo(() => Math.max(16, (window.innerWidth - 520) / 2), [])
-  const py = 64
-
-  // Align both modes' header to the same spot before swapping so the
-  // slingshot release reads as the content moving beneath a static header.
-  const toggle = () => {
-    window.scrollTo(0, 0)
-    setIsPersonal(p => !p)
-  }
+  // Only the first mount in a page load reveals. The reveal also waits for the
+  // first painted frame: started any earlier, its clock runs while the page is
+  // still loading and it's over unseen.
+  const [reveal, setReveal] = useState<'waiting' | 'playing' | undefined>(() =>
+    hasRevealed ? undefined : 'waiting',
+  )
+  useEffect(() => {
+    if (reveal !== 'waiting') return
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        hasRevealed = true
+        setReveal('playing')
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [reveal])
 
   return (
     <div
-      className={`relative w-full bg-surface dark:bg-base ${
-        isPersonal ? 'h-screen overflow-hidden' : 'min-h-screen'
-      }`}
+      data-reveal={reveal}
+      className="relative w-full min-h-screen bg-surface dark:bg-base"
     >
-      {/* Persistent profile header — the anchor. Absolute in both modes so it
-          never reserves flow space (toggling can't snap the exiting content) and
-          never blocks canvas panning. In portfolio mode it still scrolls away
-          because it's absolute within the min-h-screen container that scrolls
-          with the body; the content below just clears it with top padding. */}
-      <div className="absolute z-20" style={{ left: px, top: py }}>
-        <ProfileCard isPersonal={isPersonal} onSlingshot={toggle} />
-      </div>
-
-      {/* No mode="wait" — the two views cross over simultaneously so the canvas
-          changes in step with the header title instead of after it. */}
-      <AnimatePresence>
-        {isPersonal ? (
-          <motion.div
-            key="canvas"
-            className="absolute inset-0 bg-[#f5f0e6] dark:bg-[#1c1815]"
-            initial={{ opacity: 0, scale: 0.985 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.985 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      <main className="pt-16 pb-32">
+        <div className="w-full flex justify-center px-4 sm:px-0">
+          <div className="w-full max-w-[520px]">
+            <ProfileCard />
+          </div>
+        </div>
+        <div className="intro-rise mt-6" style={revealDelay(REVEAL_INTRO)}>
+          <Intro />
+        </div>
+        {SECTIONS.map((Section, i) => (
+          <div
+            key={i}
+            className="intro-rise"
+            style={revealDelay(REVEAL_SECTIONS + i * REVEAL_SECTION_STEP)}
           >
-            <MoodboardCanvas />
-          </motion.div>
-        ) : (
-          <motion.main
-            key="content"
-            className="pb-32"
-            style={{ paddingTop: py + 80 }}
-            initial={{ opacity: 0, y: 32 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 32 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 30 }}
-          >
-            <Intro />
-            <Experience />
-            <Projects />
-            <Artifacts />
-            <SandboxTeaser />
-            <Education />
-          </motion.main>
-        )}
-      </AnimatePresence>
+            <Section />
+          </div>
+        ))}
+      </main>
 
-      {/* SocialsBar is fixed — kept outside the transform-animated content so its
-          viewport anchoring isn't broken by a translate containing block. */}
-      {!isPersonal && <SocialsBar />}
+      {/* Fixed, so it stays outside the animated content: a transform or filter
+          on an ancestor would anchor it to that ancestor instead of the viewport. */}
+      <SocialsBar />
     </div>
   )
 }

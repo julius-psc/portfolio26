@@ -1,25 +1,31 @@
 import { IconArrowLoopRight2 } from '@tabler/icons-react'
-import { EncryptedText } from '@/components/ui/encrypted-text'
 import SectionTitle from '@/components/SectionTitle'
 
 const experiences = [
   {
-    company: 'Digeto',
+    company: 'Anvara',
     role: 'Design Engineer',
     period: 'Current',
-    description: "Leading design and build on Digeto's GTM Engine: sketching the tier-based client portal from information architecture through to production.",
+    description: 'Making a pixel or two look good. And then bringing that to life.',
     highlights: [],
   },
   {
     company: 'LyraTech LLC',
     role: 'Lead Product Designer',
-    period: 'Current',
+    period: '2026',
     description: 'Leading the design of the MVP: brand identity, design system with a custom three-tier semantic token architecture, component library, user flows, and wireframes through to dev handoff.',
     highlights: [],
   },
   {
+    company: 'Digeto',
+    role: 'Frontend Developer',
+    period: '2025–2026',
+    description: "Leading design and build on Digeto's GTM Engine: sketching the tier-based client portal from information architecture through to production.",
+    highlights: [],
+  },
+  {
     company: 'Chiens en Cavale',
-    role: 'Design Engineer',
+    role: 'Vice President & Fullstack Developer',
     period: '2024–2025',
     description: 'Built a full-stack reservation platform solo for a dog-walking non-profit serving senior and disabled people, from architecture through to production.',
     highlights: [
@@ -41,14 +47,7 @@ export default function Experience() {
             <div key={exp.company} className="flex flex-col gap-1">
 
               <div className="flex items-baseline justify-between">
-                <EncryptedText
-                  text={exp.company}
-                  className="text-sm font-medium tracking-[-0.01em]"
-                  encryptedClassName="text-primary"
-                  revealedClassName="text-primary"
-                  revealDelayMs={40}
-                  flipDelayMs={40}
-                />
+                <span className="text-sm font-medium tracking-[-0.01em] text-primary">{exp.company}</span>
                 <span className="text-xs font-medium text-primary opacity-40 tracking-[-0.01em]">{exp.period}</span>
               </div>
 

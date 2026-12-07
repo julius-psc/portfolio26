@@ -23,7 +23,7 @@ export default function SandboxTeaser() {
               className="w-fit flex items-center gap-2.5 text-sm font-medium text-primary tracking-[-0.01em]"
             >
               <DotGlyph dots={study.dots} />
-              <ComponentName name={study.title} scramble />
+              <ComponentName name={study.title} />
             </a>
           ))}
         </div>
