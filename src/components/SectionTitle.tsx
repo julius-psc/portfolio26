@@ -9,7 +9,9 @@ export default function SectionTitle({ children }: { children: string }) {
       <h2 className="text-xs font-medium tracking-[-0.01em]" style={{ color: SUBTLE }}>
         {children}
       </h2>
-      <svg aria-hidden className="h-0.5 flex-1 overflow-visible">
+      {/* min-w-0: an SVG with no width attribute defaults to 300px, which would
+          stop the rule shrinking and push it off narrow screens. */}
+      <svg aria-hidden className="h-0.5 min-w-0 flex-1 overflow-visible">
         {/* Starts half a dot in, so the first round cap isn't clipped. */}
         <line
           x1="0.625"
